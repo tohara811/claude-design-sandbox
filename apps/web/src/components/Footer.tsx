@@ -49,7 +49,7 @@ export function Footer() {
               Ramen Diary
             </p>
             <p className="max-w-md text-sm text-muted-foreground">
-              食べた一杯を記録し、評価し、共有する。観たラーメンは記憶に残る。
+              食べた一杯を記録し、評価し、共有する。食べたラーメンは記憶に残る。
             </p>
           </div>
 

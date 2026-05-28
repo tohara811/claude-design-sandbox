@@ -1,6 +1,7 @@
 import type { User } from "./types";
+import { avatarPlaceholder } from "@/lib/placeholder";
 
-const avatar = (seed: string) => `https://i.pravatar.cc/200?u=${seed}`;
+const avatar = (seed: string) => avatarPlaceholder(seed);
 
 export const users: User[] = [
   {

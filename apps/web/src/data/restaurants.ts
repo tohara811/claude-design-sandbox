@@ -1,9 +1,8 @@
 import type { Restaurant } from "./types";
+import { ramenPlaceholder, shopPlaceholder } from "@/lib/placeholder";
 
-const shopHero = (seed: string) =>
-  `https://picsum.photos/seed/shop-${seed}/1600/900`;
-const menuPic = (seed: string) =>
-  `https://picsum.photos/seed/menu-${seed}/800/800`;
+const shopHero = (seed: string) => shopPlaceholder(`shop-${seed}`);
+const menuPic = (seed: string) => ramenPlaceholder(`menu-${seed}`);
 
 export const restaurants: Restaurant[] = [
   {

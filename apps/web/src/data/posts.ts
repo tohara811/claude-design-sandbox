@@ -1,7 +1,7 @@
 import type { Post } from "./types";
+import { ramenPlaceholder } from "@/lib/placeholder";
 
-const postPic = (seed: string) =>
-  `https://picsum.photos/seed/post-${seed}/1200/1200`;
+const postPic = (seed: string) => ramenPlaceholder(`post-${seed}`);
 
 export const posts: Post[] = [
   // currentUser (u-001) の投稿 12件

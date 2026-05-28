@@ -12,6 +12,8 @@ const eslintConfig = defineConfig([
     "out/**",
     "build/**",
     "next-env.d.ts",
+    // Cloudflare Pages (next-on-pages) ビルド成果物
+    ".vercel/**",
   ]),
 ]);
 

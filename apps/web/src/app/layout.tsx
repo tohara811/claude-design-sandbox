@@ -27,7 +27,7 @@ const notoSansJP = Noto_Sans_JP({
 export const metadata: Metadata = {
   title: "Ramen Diary — 食べたラーメンの記録帳",
   description:
-    "観たラーメンを記録する、食欲のためのソーシャルダイアリー。Letterboxd × ラーメン日記。",
+    "食べたラーメンを記録する、食欲のためのソーシャルダイアリー。Letterboxd × ラーメン日記。",
 };
 
 export default function RootLayout({

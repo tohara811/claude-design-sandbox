@@ -14,10 +14,12 @@ import { GenreTag } from "@/components/shared/GenreTag";
 import { RatingBadge } from "@/components/shared/RatingBadge";
 import { StatBlock } from "@/components/shared/StatBlock";
 import { MenuCard } from "@/components/restaurant/MenuCard";
-import { ReviewItem } from "@/components/restaurant/ReviewItem";
+import {
+  RestaurantReviewsClient,
+  MyRestaurantRecordClient,
+} from "@/components/restaurant/RestaurantReviewsClient";
 import { restaurantsById } from "@/data/restaurants";
-import { posts } from "@/data/posts";
-import { currentUser } from "@/data/current-user";
+import { shopPlaceholder } from "@/lib/placeholder";
 
 export const runtime = "edge";
 
@@ -29,12 +31,6 @@ export default async function RestaurantDetailPage({
   const { id } = await params;
   const restaurant = restaurantsById[id];
   if (!restaurant) notFound();
-
-  const reviews = posts
-    .filter((p) => p.restaurantId === id)
-    .sort((a, b) => (a.visitedAt < b.visitedAt ? 1 : -1));
-  const myPost = reviews.find((p) => p.userId === currentUser.id);
-  const recentReviews = reviews.slice(0, 5);
 
   return (
     <main>
@@ -80,12 +76,16 @@ export default async function RestaurantDetailPage({
             </div>
             <div className="flex items-center gap-1.5 text-sm">
               <Users size={14} className="text-muted-foreground" />
-              <span className="font-semibold">{restaurant.visitCount.toLocaleString()}</span>
+              <span className="font-semibold">
+                {restaurant.visitCount.toLocaleString()}
+              </span>
               <span className="text-xs text-muted-foreground">人訪問</span>
             </div>
             <div className="flex items-center gap-1.5 text-sm">
               <Bookmark size={14} className="text-muted-foreground" />
-              <span className="font-semibold">{restaurant.wantToVisitCount.toLocaleString()}</span>
+              <span className="font-semibold">
+                {restaurant.wantToVisitCount.toLocaleString()}
+              </span>
               <span className="text-xs text-muted-foreground">人が行きたい</span>
             </div>
           </div>
@@ -134,26 +134,8 @@ export default async function RestaurantDetailPage({
             </div>
           </div>
 
-          {/* Reviews */}
-          <div className="space-y-4">
-            <div className="flex items-end justify-between">
-              <h2 className="font-display text-2xl font-bold">最近のレビュー</h2>
-              <span className="text-xs text-muted-foreground">
-                {reviews.length} 件
-              </span>
-            </div>
-            {recentReviews.length === 0 ? (
-              <p className="rounded-lg border border-dashed border-border p-8 text-center text-sm text-muted-foreground">
-                まだレビューはありません。最初の一杯を投稿しよう。
-              </p>
-            ) : (
-              <div className="space-y-5">
-                {recentReviews.map((post) => (
-                  <ReviewItem key={post.id} post={post} />
-                ))}
-              </div>
-            )}
-          </div>
+          {/* Reviews (Context 連動) */}
+          <RestaurantReviewsClient restaurantId={restaurant.id} />
         </div>
 
         {/* Right column */}
@@ -197,7 +179,7 @@ export default async function RestaurantDetailPage({
           {/* Map placeholder */}
           <div className="relative aspect-[4/3] overflow-hidden rounded-lg border border-border">
             <Image
-              src={`https://picsum.photos/seed/map-${restaurant.id}/600/450`}
+              src={shopPlaceholder(`map-${restaurant.id}`)}
               alt={`${restaurant.name} の地図プレースホルダー`}
               fill
               sizes="(max-width: 1024px) 100vw, 33vw"
@@ -226,21 +208,8 @@ export default async function RestaurantDetailPage({
             </ul>
           </div>
 
-          {/* My record */}
-          {myPost && (
-            <div className="space-y-3 rounded-lg border border-primary/30 bg-primary/5 p-5">
-              <div className="flex items-center justify-between">
-                <h3 className="font-display text-lg font-bold">あなたの記録</h3>
-                <RatingBadge rating={myPost.rating} size="sm" />
-              </div>
-              <p className="text-xs text-muted-foreground">
-                {myPost.visitedAt} に訪問
-              </p>
-              <p className="line-clamp-4 text-sm leading-relaxed text-foreground/85">
-                {myPost.comment}
-              </p>
-            </div>
-          )}
+          {/* My record (Context 連動) */}
+          <MyRestaurantRecordClient restaurantId={restaurant.id} />
 
           {/* Trend */}
           <StatBlock
