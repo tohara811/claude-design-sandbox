@@ -4,7 +4,6 @@
   "private": true,
   "scripts": {
     "dev": "next dev",
-    "pages:dev": "wrangler pages dev --port 8888 --proxy 3000 --inspector-port 9230",
     "build": "next build",
     "pages:build": "mkdir -p apps && ln -sfn .. apps/web && npx @cloudflare/next-on-pages; EXIT_CODE=$?; rm -rf apps; exit $EXIT_CODE",
     "start": "next start",
@@ -12,13 +11,9 @@
   },
   "dependencies": {
     "@base-ui/react": "^1.2.0",
-    "@next-hono-d1-template/api": "workspace:*",
     "@next-hono-d1-template/shared": "workspace:*",
-    "@radix-ui/react-slot": "^1.1.0",
-    "@tanstack/react-query": "^5.90.21",
     "class-variance-authority": "^0.7.1",
     "clsx": "^2.1.1",
-    "hono": "^4.12.7",
     "lucide-react": "^0.477.0",
     "next": "16.1.6",
     "react": "19.2.3",

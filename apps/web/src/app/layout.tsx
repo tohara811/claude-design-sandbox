@@ -1,23 +1,33 @@
 export const runtime = "edge";
 
 import type { Metadata } from "next";
-import { Geist, Geist_Mono } from "next/font/google";
+import { Playfair_Display, Inter, Noto_Sans_JP } from "next/font/google";
 import "./globals.css";
-import { QueryProvider } from "@/providers/query-provider";
+import { Header } from "@/components/Header";
+import { Footer } from "@/components/Footer";
+import { PostsProvider } from "@/components/providers/PostsProvider";
 
-const geistSans = Geist({
-  variable: "--font-geist-sans",
+const playfair = Playfair_Display({
   subsets: ["latin"],
+  variable: "--font-display",
+  weight: ["400", "700", "900"],
 });
 
-const geistMono = Geist_Mono({
-  variable: "--font-geist-mono",
+const inter = Inter({
   subsets: ["latin"],
+  variable: "--font-sans",
+});
+
+const notoSansJP = Noto_Sans_JP({
+  subsets: ["latin"],
+  variable: "--font-jp",
+  weight: ["400", "500", "700"],
 });
 
 export const metadata: Metadata = {
-  title: "Next.js + Hono + D1 Monorepo",
-  description: "Template repository for Cloudflare Pages and Workers",
+  title: "Ramen Diary — 食べたラーメンの記録帳",
+  description:
+    "観たラーメンを記録する、食欲のためのソーシャルダイアリー。Letterboxd × ラーメン日記。",
 };
 
 export default function RootLayout({
@@ -27,8 +37,14 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="ja">
-      <body className={`${geistSans.variable} ${geistMono.variable} antialiased`}>
-        <QueryProvider>{children}</QueryProvider>
+      <body
+        className={`${playfair.variable} ${inter.variable} ${notoSansJP.variable} antialiased flex min-h-screen flex-col bg-background text-foreground`}
+      >
+        <PostsProvider>
+          <Header />
+          <div className="flex-1">{children}</div>
+          <Footer />
+        </PostsProvider>
       </body>
     </html>
   );
