@@ -71,6 +71,12 @@ pnpm deploy:cf
 
 OpenNext のビルド出力は `apps/web/.open-next/` に作られます。`preview:cf` は内部で `wrangler dev` を起動するので、本番に近いランタイムでローカル確認できます。
 
+## CI / プレビューデプロイ
+
+PR 作成・更新時に GitHub Actions が `wrangler versions upload` を実行し、PR コメントに **Cloudflare Workers のプレビュー URL** を貼ります。
+
+事前に GitHub Secrets で `CLOUDFLARE_API_TOKEN` と `CLOUDFLARE_ACCOUNT_ID` を設定してください。手順は [`docs/ci-setup.md`](./docs/ci-setup.md)。
+
 ## shadcn/ui コンポーネントの追加
 
 ```bash
