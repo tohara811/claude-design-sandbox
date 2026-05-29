@@ -11,6 +11,22 @@
 | `CLOUDFLARE_API_TOKEN` | `wrangler versions upload` を実行するためのトークン |
 | `CLOUDFLARE_ACCOUNT_ID` | デプロイ先 Cloudflare アカウントの識別子 |
 
+## ⚠️ 前提: Worker `claude-design-sandbox` が Cloudflare 上に存在すること
+
+このワークフローは `wrangler versions upload` を使うので、**既存 Worker に新バージョンを追加する**動作です。Worker 自体がまだ Cloudflare 上に作られていない状態だとジョブが失敗します。
+
+初回は必ず**手元から 1 回だけ**本番デプロイを実行して、Worker を作成してください:
+
+```bash
+# Cloudflare アカウントに wrangler を紐付け（初回のみ）
+pnpm -F @next-hono-d1-template/web exec wrangler login
+
+# 初回デプロイ（Worker を作成）
+pnpm deploy:cf
+```
+
+完了後、https://dash.cloudflare.com の **Workers & Pages** に `claude-design-sandbox` が表示されるはずです。これが確認できてから PR ベースの preview workflow が動くようになります。
+
 ## ステップ 1: Cloudflare Account ID を取得（30 秒）
 
 最も簡単なのは、ダッシュボードの URL から抜き出す方法。
