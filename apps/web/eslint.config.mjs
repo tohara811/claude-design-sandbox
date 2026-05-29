@@ -12,8 +12,11 @@ const eslintConfig = defineConfig([
     "out/**",
     "build/**",
     "next-env.d.ts",
-    // Cloudflare Pages (next-on-pages) ビルド成果物
+    // Cloudflare Pages (next-on-pages) / OpenNext ビルド成果物
     ".vercel/**",
+    ".open-next/**",
+    // wrangler dev 実行時の中間ディレクトリ
+    ".wrangler/**",
   ]),
 ]);
 

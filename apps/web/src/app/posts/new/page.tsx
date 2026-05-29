@@ -1,5 +1,3 @@
-export const runtime = "edge";
-
 export default function NewPostPage() {
   return (
     <main className="mx-auto flex min-h-[60vh] max-w-3xl items-center justify-center px-4 py-16 lg:px-8">

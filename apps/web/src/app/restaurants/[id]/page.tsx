@@ -21,8 +21,6 @@ import {
 import { restaurantsById } from "@/data/restaurants";
 import { shopPlaceholder } from "@/lib/placeholder";
 
-export const runtime = "edge";
-
 export default async function RestaurantDetailPage({
   params,
 }: {

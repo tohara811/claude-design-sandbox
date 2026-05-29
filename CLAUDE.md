@@ -4,9 +4,9 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## このリポジトリについて
 
-Claude Code 勉強会用の、シンプルなフロントエンド・テンプレート。Next.js (App Router) + Tailwind CSS v4 + shadcn/ui を Cloudflare Pages 上で動かす最小構成。Header / Footer と空の `main` プレースホルダーだけが用意された「白紙のキャンバス」で、ここに勉強会の演習でデザインやコンテンツを差し込んでいく。
+Claude Code 勉強会用の、シンプルなフロントエンド・テンプレート。Next.js (App Router) + Tailwind CSS v4 + shadcn/ui を **Cloudflare Workers + OpenNext** で動かす構成。Header / Footer と空の `main` プレースホルダーだけが用意された「白紙のキャンバス」で、ここに勉強会の演習でデザインやコンテンツを差し込んでいく。
 
-詳細なコーディング規約は `AGENTS.md` に集約されている。コードを書く前に必ず参照すること（特に「Edge Runtime 強制」「Server/Client Component の分離」「インタラクティブ要素は `cursor-pointer`」）。
+詳細なコーディング規約は `AGENTS.md` に集約されている。コードを書く前に必ず参照すること（特に「Server/Client Component の分離」「インタラクティブ要素は `cursor-pointer`」）。
 
 ## 主要コマンド
 
@@ -18,7 +18,8 @@ Claude Code 勉強会用の、シンプルなフロントエンド・テンプ�
 | `pnpm dev` | Next.js 開発サーバーを 3000 番で起動 |
 | `pnpm build` | Next.js のビルド |
 | `pnpm lint` | 全パッケージの Lint |
-| `pnpm pages:build` | Cloudflare Pages 用のビルド（`@cloudflare/next-on-pages`） |
+| `pnpm preview:cf` | OpenNext でビルドし `wrangler dev` 相当でローカル起動（Workers 環境での動作確認用） |
+| `pnpm deploy:cf` | OpenNext でビルドして Cloudflare Workers にデプロイ |
 
 特定パッケージへ直接コマンドを流す場合は `pnpm -F @next-hono-d1-template/web <script>` を使う。
 
@@ -28,10 +29,17 @@ Claude Code 勉強会用の、シンプルなフロントエンド・テンプ�
 
 ### パッケージ構成
 
-- `apps/web` — Next.js (App Router) アプリ本体。Cloudflare Pages にデプロイされる
+- `apps/web` — Next.js (App Router) アプリ本体。Cloudflare Workers (OpenNext) にデプロイされる
 - `packages/shared` — 共有型・Zod スキーマの置き場（任意。現状は最小）
 
 パッケージスコープは `@next-hono-d1-template/*`（リポジトリ名はテンプレートの名残）。バックエンドや DB は意図的に存在しない。
+
+### ホスティング構成
+
+- **`@opennextjs/cloudflare`** が `next build` の出力を Cloudflare Workers 用のバンドルに変換する
+- 設定は `apps/web/wrangler.jsonc` と `apps/web/open-next.config.ts`
+- `compatibility_flags: ["nodejs_compat", "global_fetch_strictly_public"]` を有効化
+- Workers ランタイムは Node 互換なので、Edge Runtime 強制（`export const runtime = "edge"`）は **不要**
 
 ### レイアウト構造（重要）
 
@@ -39,11 +47,11 @@ Claude Code 勉強会用の、シンプルなフロントエンド・テンプ�
 
 `apps/web/src/app/page.tsx` には `{/* MAIN_CONTENT_PLACEHOLDER */}` というマーカーコメントが置いてある。勉強会のコンテンツはここを起点に書き換えていく前提で組まれている。
 
-### Edge Runtime 強制
+### ランタイムの方針
 
-すべての `page.tsx` / `layout.tsx` に `export const runtime = "edge";` を明示する。Cloudflare Pages 上で動作させるため必須。新しいページを追加するときに忘れがちなので注意。
+Workers + OpenNext は Node 互換ランタイム上で動くため、**`export const runtime = "edge";` の宣言は不要**（むしろ書くと将来の Edge 限定 API への依存を増やすので非推奨）。
 
-**併用不可の制約**: Next.js 16 では Edge Runtime と `generateStaticParams` を同じファイルで使うとビルドが失敗する。動的ルートは Edge Function として on-demand 配信される設計なので、`generateStaticParams` は書かない。
+動的ルートには `generateStaticParams` を併用してビルド時に prerender できる。ISR / `revalidate` を使う場合は OpenNext の R2 incremental cache を別途設定する必要がある（現状は未設定なので使用しない方針）。
 
 ### Server / Client Component の分離パターン
 

@@ -6,7 +6,7 @@
 
 ライブデモ当日は **画面5「投稿作成ページ」をClaude Designでデザイン→Claude Code Handoff→デプロイの流れでライブ実装**するため、**画面5は未実装で残してください**。それ以外の画面1〜4を事前実装します。
 
-> **前提**: 本計画はこのリポジトリ（`claude-design-sandbox`）の現構成を起点に拡張する想定で書かれています。リポジトリは Next.js 16 + Tailwind CSS v4 + shadcn/ui を Cloudflare Pages（`@cloudflare/next-on-pages` / Edge Runtime）にデプロイする構成のモノレポです。詳細は `AGENTS.md` / `CLAUDE.md` を参照してください。
+> **前提**: 本計画はこのリポジトリ（`claude-design-sandbox`）の現構成を起点に拡張する想定で書かれています。リポジトリは Next.js 16 + Tailwind CSS v4 + shadcn/ui を **Cloudflare Workers + OpenNext** にデプロイする構成のモノレポです。詳細は `AGENTS.md` / `CLAUDE.md` を参照してください。
 
 ## 1. プロダクト概要
 
@@ -29,37 +29,31 @@
 
 | カテゴリ | 採用技術 | 備考 |
 |---|---|---|
-| フレームワーク | Next.js 16 (App Router) | Edge Runtime 強制 |
+| フレームワーク | Next.js 16 (App Router) | Node 互換ランタイム |
 | 言語 | TypeScript (strict) | |
 | スタイリング | Tailwind CSS v4 | CSS-first設定（`@theme` ブロック） |
-| UIライブラリ | shadcn/ui | New York スタイル |
+| UIライブラリ | shadcn/ui | base-nova スタイル（base-ui ベース） |
 | アイコン | lucide-react | ブランドアイコンは inline SVG（lucide では deprecated のため） |
 | フォント | next/font (Google Fonts) | 見出し: Playfair Display, 本文: Inter, 日本語: Noto Sans JP |
 | 状態管理 | React Context + useState | 投稿追加用に最小限 |
 | 永続化 | localStorage (任意) | 投稿のリロード永続化 |
-| ホスティング | Cloudflare Pages（`@cloudflare/next-on-pages`） | Edge Runtime デプロイ |
+| ホスティング | Cloudflare Workers（`@opennextjs/cloudflare`） | OpenNext バンドルで Workers Static Assets と統合 |
 | パッケージマネージャ | pnpm (Workspaces) + Turborepo | |
 | Node.js | 20.x LTS | |
 
-### 2.1 Edge Runtime 強制の必須事項
+### 2.1 ランタイムの方針
 
-Cloudflare Pages 上で動作させるため、**すべての `page.tsx` / `layout.tsx` で Edge Runtime を明示宣言**します。
+Cloudflare Workers の Node 互換ランタイム上で動作します。**`export const runtime = "edge";` の宣言は不要**です。`next.config.ts` 側で特別な output 設定も不要（`@opennextjs/cloudflare` がビルド時に Workers バンドルに変換します）。
 
-```typescript
-// すべての page.tsx / layout.tsx の冒頭で必須
-export const runtime = "edge";
-```
+`apps/web/wrangler.jsonc` で `compatibility_flags: ["nodejs_compat", "global_fetch_strictly_public"]` を有効化し、`apps/web/open-next.config.ts` で OpenNext の adapter を定義します。
 
-`next.config.ts` 側で特別な output 設定は不要です（`@cloudflare/next-on-pages` がビルド時に Edge Function に変換します）。
+### 2.2 アプリ設計上の方針
 
-### 2.2 Edge Runtime での制約と対応
-
-- API Routes / Server Actions は **使わない**（このアプリは静的データのみで完結する想定。Edge Runtime 上では動くが、勉強会の趣旨から外れるため避ける）
-- `cookies()` / `headers()` / `useSearchParams()` 等のリクエストごとの動的 API は使わない
-- 動的ルート（`[id]`）は Edge Function として on-demand に配信される（Next.js 16 では Edge Runtime と `generateStaticParams` は併用不可）
+- API Routes / Server Actions は **使わない**（このアプリは静的データのみで完結する想定）
+- 動的ルート（`[id]`）は `generateStaticParams` でビルド時に prerender できる
 - データはビルド時に決まる静的なもの（モックを import するだけ）
 - Client Component で `useState` を使った状態管理は OK（投稿追加など）
-- `next/image` は Cloudflare 環境で動かすため、`images.unoptimized: true` を `next.config.ts` で指定する
+- `next/image` は OpenNext の image optimization を使う設定にしていないので、`images.unoptimized: true` を `next.config.ts` で指定する
 
 ```typescript
 // apps/web/next.config.ts に追記
@@ -417,7 +411,7 @@ export type Post = {
 
 ## 6. 画面仕様
 
-各 `page.tsx` の冒頭には必ず `export const runtime = "edge";` を宣言してください。状態管理が必要な箇所は Client Component（`"use client"`）に分離し、`page.tsx` は Server Component として保ちます（AGENTS.md の規約に従う）。
+状態管理が必要な箇所は Client Component（`"use client"`）に分離し、`page.tsx` は Server Component として保ちます（AGENTS.md の規約に従う）。`export const runtime = "edge";` の宣言は不要です。
 
 ### 画面1: ホーム(タイムライン) `/`
 
@@ -472,12 +466,16 @@ export type Post = {
 #### 役割
 店舗の情報・看板メニュー・最近のレビュー・自分の訪問記録を一望できる中核画面。
 
-#### 注意: Edge Runtime と `generateStaticParams` は併用不可
+#### `generateStaticParams` の実装
 
-Next.js 16 では `export const runtime = "edge";` を宣言したページで `generateStaticParams` を書くとビルドが失敗します（ページは Edge Function として on-demand に提供される）。本計画では Edge Runtime を優先し、`generateStaticParams` は実装しません。
+Workers + OpenNext では Edge Runtime 強制が不要なので、動的ルートに `generateStaticParams` を併用してビルド時に全店舗分を prerender できます。
 
 ```typescript
-export const runtime = "edge";
+import { restaurants } from "@/data/restaurants";
+
+export function generateStaticParams() {
+  return restaurants.map((r) => ({ id: r.id }));
+}
 
 export default async function Page({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
@@ -576,7 +574,7 @@ export default async function Page({ params }: { params: Promise<{ id: string }>
 フィルタ動作:
 - ジャンルチップクリックで結果を絞り込む（Client Component で `useState`）
 - ソートも同様
-- すべて Client Side、URL クエリは使わなくて OK（`useSearchParams()` は Edge Runtime で扱いに注意があるため避ける）
+- すべて Client Side、URL クエリは使わなくて OK
 
 ### 画面5: 投稿作成 `/posts/new` ⚠ 未実装
 
@@ -588,8 +586,6 @@ export default async function Page({ params }: { params: Promise<{ id: string }>
 
 ```tsx
 // apps/web/src/app/posts/new/page.tsx
-export const runtime = "edge";
-
 export default function NewPostPage() {
   return (
     <div className="min-h-[60vh] flex items-center justify-center">
@@ -661,42 +657,38 @@ export default function NewPostPage() {
 
 `next/image` を使う場合は外部ホストを `next.config.ts` の `images.remotePatterns` に許可しておくか、`unoptimized: true` のままにします。
 
-## 9. Cloudflare Pages デプロイ手順
+## 9. Cloudflare Workers デプロイ手順
 
-### 9.1 ビルドコマンド
+### 9.1 ビルド・デプロイコマンド
 
 ```bash
-pnpm pages:build
+# OpenNext で Workers 用にビルド + ローカルプレビュー
+pnpm preview:cf
+
+# Cloudflare Workers にデプロイ
+pnpm deploy:cf
 ```
 
-`@cloudflare/next-on-pages` が Next.js ビルド成果物を Cloudflare Pages 用の Edge Function バンドルに変換し、`apps/web/.vercel/output/static/` に出力します。
+`@opennextjs/cloudflare` が Next.js ビルド成果物を Workers バンドルに変換し、`apps/web/.open-next/` に出力します。`deploy:cf` は内部で `wrangler deploy` を呼び出します。
 
-### 9.2 Cloudflare Pages 設定
+### 9.2 Cloudflare 側の設定
 
-Cloudflare Pages の設定画面で以下を指定:
+初回 `pnpm deploy:cf` 実行時に、`wrangler` が Worker プロジェクトを Cloudflare ダッシュボードに自動作成します。`apps/web/wrangler.jsonc` の `name` が Worker 名となり、`https://<name>.<account>.workers.dev` の URL が払い出されます。
+
+GitHub 連携で自動デプロイする場合は **Workers Builds** を使う:
 
 | 項目 | 値 |
 |---|---|
-| Build command | `pnpm pages:build` |
-| Build output directory | `apps/web/.vercel/output/static` |
+| Build command | `pnpm install && pnpm deploy:cf` |
+| Build output | 不要（`wrangler deploy` が直接デプロイする） |
 | Root directory | `/` |
 | Node.js version | `20` |
-| Framework preset | `Next.js` |
 
-### 9.3 GitHub 連携での自動デプロイ
-
-1. GitHub リポジトリを作成し push
-2. Cloudflare Pages から「Connect to Git」でリポジトリを選択
-3. 上記ビルド設定を入力
-4. デプロイ実行
-
-### 9.4 ローカル動作確認
+### 9.3 ローカル動作確認
 
 ```bash
-pnpm dev          # 開発サーバー(http://localhost:3000)
-pnpm pages:build  # Cloudflare Pages 用ビルド
-pnpm -F @next-hono-d1-template/web wrangler pages dev apps/web/.vercel/output/static
-                  # ビルド結果を Wrangler でローカル実行（任意）
+pnpm dev         # 開発サーバー(http://localhost:3000) — Next.js のホットリロード
+pnpm preview:cf  # OpenNext ビルド + wrangler dev 起動 — 本番に近いランタイムで確認
 ```
 
 ## 10. 実装の進め方(推奨順序)
@@ -721,22 +713,21 @@ pnpm -F @next-hono-d1-template/web wrangler pages dev apps/web/.vercel/output/st
 
 ## 11. 完了の定義 (Definition of Done)
 
-- [ ] `pnpm pages:build` が警告・エラーなく完了する
-- [ ] `apps/web/.vercel/output/static/` に Cloudflare Pages 用の成果物が生成される
+- [ ] `pnpm preview:cf` が警告・エラーなく完了する
+- [ ] `apps/web/.open-next/` に OpenNext のビルド成果物が生成される
 - [ ] 画面1〜4 がすべてライトテーマ（暖色クリーム基調）で描画される
-- [ ] 画面2（店舗詳細）が全 15 店舗分のパスで Edge Function として動作する
-- [ ] すべての `page.tsx` / `layout.tsx` で `export const runtime = "edge";` が宣言されている
+- [ ] 画面2（店舗詳細）が全 15 店舗分のパスで動作する
 - [ ] PC とモバイルの両ブレークポイントでレイアウトが崩れない
 - [ ] ヘッダーナビゲーションから全画面に遷移できる
 - [ ] 画面5 は最小限のプレースホルダーが表示される（リンク切れにならない）
-- [ ] Cloudflare Pages にデプロイされ、本番 URL でアクセスできる
+- [ ] Cloudflare Workers にデプロイされ、本番 URL でアクセスできる
 - [ ] 30件の投稿・15件の店舗・6人のユーザー全てが破綻なく表示される
 - [ ] Lighthouse スコア（Performance / Accessibility）が 80 以上
 
 ## 12. 注意事項・制約
 
 ### やってほしいこと
-- AGENTS.md / CLAUDE.md の規約を必ず守る（特に Edge Runtime 強制 / Server-Client 分離 / `cursor-pointer`）
+- AGENTS.md / CLAUDE.md の規約を必ず守る（特に Server-Client 分離 / `cursor-pointer`）
 - デザインシステムの一貫性（色・フォント・スペーシング・コンポーネント）を厳守
 - すべてのカード・ボタン・タグを共通コンポーネント経由で表示
 - ダミーデータは「本物っぽさ」を意識して作る（店名・コメント・住所）
@@ -752,19 +743,20 @@ pnpm -F @next-hono-d1-template/web wrangler pages dev apps/web/.vercel/output/st
 - 国際化（i18n）対応
 - アクセシビリティの過剰対応（基本的な ARIA 属性程度で OK）
 
-### Edge Runtime + next-on-pages での落とし穴
-- すべての `page.tsx` / `layout.tsx` に `export const runtime = "edge";` を必ず宣言（漏れるとビルド時にエラーまたは挙動不一致）
-- `next/image` には `unoptimized: true` を `next.config.ts` で指定（Cloudflare Pages の最適化サーバを使わない）
-- **Edge Runtime と `generateStaticParams` は併用不可**（Next.js 16）。動的ルートは Edge Function として配信し、ビルド時の prerender は行わない
-- `useSearchParams()` / `cookies()` / `headers()` は使わない（Edge Runtime での扱いに注意があるため、本案件では避ける）
-- `node:*` モジュール（fs / path 等）は Edge Runtime で動かない
+### Workers + OpenNext での注意点
+- `apps/web/wrangler.jsonc` の `compatibility_flags` に `nodejs_compat` と `global_fetch_strictly_public` の両方が必要
+- `services.WORKER_SELF_REFERENCE` バインディングが必要（OpenNext の self-call 用）
+- `export const runtime = "edge";` は **書かない**（Edge 限定 API への依存を作ってしまう）
+- `next/image` には `unoptimized: true` を `next.config.ts` で指定（OpenNext の Image Optimization は別途設定が必要）
+- 動的ルートには `generateStaticParams` を実装してビルド時 prerender
+- ISR / `revalidate` を使う場合は OpenNext の R2 incremental cache を別途設定する必要がある（本案件では未使用）
 
 ## 13. 参考リソース
 
 - Next.js App Router: https://nextjs.org/docs/app
-- `@cloudflare/next-on-pages`: https://github.com/cloudflare/next-on-pages
+- OpenNext for Cloudflare: https://opennext.js.org/cloudflare
 - shadcn/ui: https://ui.shadcn.com/
-- Cloudflare Pages Next.js: https://developers.cloudflare.com/pages/framework-guides/nextjs/
+- Cloudflare Workers Static Assets: https://developers.cloudflare.com/workers/static-assets/
 - Letterboxd（デザイン参考）: https://letterboxd.com/
 
 ---

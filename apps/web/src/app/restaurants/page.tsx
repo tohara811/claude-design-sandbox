@@ -1,7 +1,5 @@
 import { ExploreClient } from "@/components/restaurant/ExploreClient";
 
-export const runtime = "edge";
-
 export default function RestaurantsPage() {
   return (
     <main className="mx-auto max-w-7xl space-y-10 px-4 py-10 lg:px-8 lg:py-14">
