@@ -65,21 +65,23 @@
 
 ## 5. 事前確認（**必須**）
 
-実装に着手する前に、以下を必ず確認する。
+実装に着手する前に、以下を確認する。
 
-1. **`@opennextjs/cloudflare` の最新版が Next.js 16.1.x に対応しているか**
-   - https://github.com/opennextjs/opennextjs-cloudflare/releases
-   - 対応していない場合の選択肢:
-     - (a) 対応リリース待ち（数日〜数週間）
-     - (b) Next.js 15.x にダウングレード（このアプリのコードは v15 でも動くはず）
-     - (c) フォーク / 非推奨だが next-on-pages 継続（今回の問題は残る）
-2. **Node.js 互換ランタイムでの動作に問題がある依存がないか**
-   - `lucide-react`, `tailwindcss`, `tailwindcss-animate`, `@base-ui/react`, `class-variance-authority`, `clsx`, `tailwind-merge`, `tw-animate-css` を grep して `edge` 限定 API への依存がないことを確認
-   - 経験上、これらはすべて Node 互換で動く
-3. **Workers の無料枠の制限を承知の上で進める**
-   - 100,000 リクエスト/日。デモ用なら十分
+### 5.1 事前確認の結果（執筆時点 2026-05-29）
 
-事前確認の結果（OpenNext の Next.js 16 対応 / 互換性）は、移行作業に着手する **直前** にもう一度確認する。本ドキュメント執筆時点では確証なし。
+1. **`@opennextjs/cloudflare` の Next.js 16 対応** → ✅ 対応済み
+   - 最新版 **1.19.11** (2025-05-19) が **Next.js 16.2.6 までサポート**
+   - 公式ドキュメント「Next.js 16 のすべてのマイナー・パッチバージョン対応」
+   - 本プロジェクトの Next.js **16.1.6** はサポート範囲内
+2. **Node Middleware (Next.js 15.2+) は未対応**
+   - 本プロジェクトでは middleware を使っていないので非該当
+3. **Windows サポートは保証外、WSL 推奨**
+   - 開発環境は WSL2 なので非該当
+
+### 5.2 着手直前に再確認すること
+
+- `@opennextjs/cloudflare` の最新リリースで Next.js 16.1 への対応が変わっていないか
+- Cloudflare Workers の無料枠（100,000 リクエスト/日）で当面の運用に問題ないか
 
 ## 6. 移行手順
 
@@ -104,33 +106,59 @@ pnpm -F @next-hono-d1-template/web add @opennextjs/cloudflare
 
 ### Phase 3: Workers 設定ファイルへの書き換え
 
-#### 3.1 `apps/web/wrangler.jsonc` を新規作成（または既存 `wrangler.toml` を置き換え）
+#### 3.1 `apps/web/wrangler.jsonc` を新規作成（既存 `wrangler.toml` を置き換え）
+
+公式の最小例に合わせる。`global_fetch_strictly_public` と `services.WORKER_SELF_REFERENCE` は OpenNext の self-call / fetch 挙動に必要。
 
 ```jsonc
 {
   "$schema": "node_modules/wrangler/config-schema.json",
   "name": "claude-design-sandbox",
   "main": ".open-next/worker.js",
-  "compatibility_date": "2025-04-01",
-  "compatibility_flags": ["nodejs_compat"],
+  "compatibility_date": "2024-12-30",
+  "compatibility_flags": [
+    "nodejs_compat",
+    "global_fetch_strictly_public"
+  ],
   "assets": {
     "directory": ".open-next/assets",
     "binding": "ASSETS"
-  }
+  },
+  "services": [
+    {
+      "binding": "WORKER_SELF_REFERENCE",
+      "service": "claude-design-sandbox"
+    }
+  ]
 }
 ```
 
-旧 `wrangler.toml` は削除する。
+- `service` の値は `name` と同じ Worker 名にする
+- `compatibility_date` は OpenNext が要求する `2024-09-23` 以降。`2024-12-30` を採用
+- 旧 `apps/web/wrangler.toml` は削除する
 
 #### 3.2 `apps/web/open-next.config.ts` を新規作成
+
+最小構成（R2 を使わない・ISR 不使用なので incremental cache 不要）。
 
 ```typescript
 import { defineCloudflareConfig } from "@opennextjs/cloudflare";
 
+export default defineCloudflareConfig({});
+```
+
+将来 ISR や Cache Components を使う場合は、公式の R2 incremental cache を追加する:
+
+```typescript
+import { defineCloudflareConfig } from "@opennextjs/cloudflare";
+import r2IncrementalCache from "@opennextjs/cloudflare/overrides/incremental-cache/r2-incremental-cache";
+
 export default defineCloudflareConfig({
-  // 最初はデフォルト構成。後で R2 incremental cache 等が必要になったら追加
+  incrementalCache: r2IncrementalCache,
 });
 ```
+
+R2 を使う場合は `wrangler.jsonc` に R2 バケットのバインディングを追加する必要があり、本移行のスコープ外とする。
 
 #### 3.3 `apps/web/next.config.ts` の確認
 
@@ -163,6 +191,8 @@ grep -rln 'export const runtime = "edge"' apps/web/src/app
 
 ### Phase 5: package.json scripts の更新
 
+公式に合わせ、`preview` と `deploy` の中で `opennextjs-cloudflare build` を内包する形にする。`next build` 単体は型チェック用に残す。
+
 #### 5.1 `apps/web/package.json`
 
 ```jsonc
@@ -170,9 +200,8 @@ grep -rln 'export const runtime = "edge"' apps/web/src/app
   "scripts": {
     "dev": "next dev",
     "build": "next build",
-    "build:cf": "opennextjs-cloudflare build",
-    "preview:cf": "opennextjs-cloudflare preview",
-    "deploy:cf": "opennextjs-cloudflare deploy",
+    "preview:cf": "opennextjs-cloudflare build && opennextjs-cloudflare preview",
+    "deploy:cf": "opennextjs-cloudflare build && opennextjs-cloudflare deploy",
     "start": "next start",
     "lint": "eslint"
   }
@@ -189,22 +218,22 @@ grep -rln 'export const runtime = "edge"' apps/web/src/app
     "dev": "turbo dev",
     "build": "turbo build",
     "lint": "turbo lint",
-    "build:cf": "pnpm -F @next-hono-d1-template/web run build:cf",
     "preview:cf": "pnpm -F @next-hono-d1-template/web run preview:cf",
     "deploy:cf": "pnpm -F @next-hono-d1-template/web run deploy:cf"
   }
 }
 ```
 
-`pages:build` は削除する。
+旧 `pages:build` は削除する。
 
 ### Phase 6: ローカル検証
 
 ```bash
-pnpm install                 # 依存解決
-pnpm -F @next-hono-d1-template/web build:cf     # OpenNext ビルド
-pnpm -F @next-hono-d1-template/web preview:cf   # wrangler dev 相当でローカル起動
+pnpm install                                       # 依存解決
+pnpm -F @next-hono-d1-template/web preview:cf      # build + ローカル起動（wrangler dev 相当）
 ```
+
+`preview:cf` の中で OpenNext ビルドが自動で走る。出力は `apps/web/.open-next/` 配下。
 
 #### 6.1 Segment Prefetch 200 化の確認
 
@@ -261,6 +290,7 @@ pnpm -F @next-hono-d1-template/web build      # next build の型エラーチェ
 pnpm -F @next-hono-d1-template/web deploy:cf
 ```
 
+- `deploy:cf` の中で OpenNext ビルド → `wrangler deploy` の順で実行される
 - `wrangler` が初回デプロイ時に Worker プロジェクトを Cloudflare ダッシュボードに作成
 - 完了後に `https://claude-design-sandbox.<account>.workers.dev` が払い出される
 
@@ -319,7 +349,7 @@ pnpm -F @next-hono-d1-template/web deploy:cf
 実装完了の判定基準。
 
 - [ ] `pnpm lint` がエラーなく完了する
-- [ ] `pnpm -F @next-hono-d1-template/web build:cf` がエラーなく完了する
+- [ ] `pnpm -F @next-hono-d1-template/web preview:cf` がビルド・起動までエラーなく完了する
 - [ ] ローカル `preview:cf` で全画面が正しく表示される
 - [ ] ローカルで Segment Prefetch リクエスト（`Next-Router-Segment-Prefetch` 付き）が全パスで 200 を返す
 - [ ] `apps/web/src/app/**/*.tsx` に `export const runtime = "edge";` が残っていない
