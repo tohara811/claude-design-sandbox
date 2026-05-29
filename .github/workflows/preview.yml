@@ -92,7 +92,7 @@ jobs:
 
             | | |
             |---|---|
-            | **Preview URL** | ${{ steps.deploy.outputs.preview_url || '⚠️ Wrangler の出力から抽出できませんでした。Cloudflare ダッシュボードの Workers & Pages → claude-design-sandbox → Deployments タブで確認してください' }} |
+            | **Preview URL** | ${{ steps.deploy.outputs.preview_url && format('<a href="{0}" target="_blank" rel="noopener noreferrer">{0}</a>', steps.deploy.outputs.preview_url) || '⚠️ Wrangler の出力から抽出できませんでした。Cloudflare ダッシュボードの Workers & Pages → claude-design-sandbox → Deployments タブで確認してください' }} |
             | **Commit** | `${{ github.event.pull_request.head.sha }}` |
             | **Built at** | ${{ github.event.pull_request.updated_at }} |
 
