@@ -31,7 +31,8 @@ jobs:
       - name: Setup Node.js
         uses: actions/setup-node@v4
         with:
-          node-version: "20"
+          # wrangler v4 が Node >=22 を要求
+          node-version: "22"
           cache: pnpm
 
       - name: Install dependencies
