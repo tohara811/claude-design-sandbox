@@ -4,7 +4,7 @@ import { ramenPlaceholder, shopPlaceholder } from "@/lib/placeholder";
 const shopHero = (seed: string) => shopPlaceholder(`shop-${seed}`);
 const menuPic = (seed: string) => ramenPlaceholder(`menu-${seed}`);
 
-export const restaurants: Restaurant[] = [
+const rawRestaurants: Restaurant[] = [
   {
     id: "r-001",
     name: "中華そば 朝霧",
@@ -682,6 +682,19 @@ export const restaurants: Restaurant[] = [
     tags: ["二郎系", "麺400g", "ヤサイマシ", "深夜"],
   },
 ];
+
+/**
+ * 各メニュー画像は、店舗のジャンルをベースにラーメン画像プールから割り当てる。
+ * 同じジャンルの店舗は同じ画像になり、一覧で世界観が揃う。
+ * 個別性を出したい投稿写真は posts.ts 側で id ベース選択を使う。
+ */
+export const restaurants: Restaurant[] = rawRestaurants.map((r) => ({
+  ...r,
+  menuItems: r.menuItems.map((m) => ({
+    ...m,
+    image: ramenPlaceholder(`menu-${m.id}`, r.genre),
+  })),
+}));
 
 export const restaurantsById: Record<string, Restaurant> = Object.fromEntries(
   restaurants.map((r) => [r.id, r]),

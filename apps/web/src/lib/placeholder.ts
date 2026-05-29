@@ -21,21 +21,26 @@ const SHOP_IMAGE_COUNT = 5;
 
 function pickFromPool(seed: string, basePath: string, count: number): string {
   const index = (hashInt(seed) % count) + 1;
-  return `${basePath}-${index}.png`;
+  return `${basePath}-${index}.webp`;
 }
 
 /**
  * ラーメン写真プレースホルダー。
- * apps/web/public/images/ramen/ramen-{1..5}.png から seed ベースで 1 枚を選ぶ。
- * 同じ seed なら常に同じ画像が返るので SSR と Client で一貫する。
+ * apps/web/public/images/ramen/ramen-{1..5}.webp から 1 枚を選ぶ。
+ *
+ * - `genre` 指定あり: 同じジャンルなら常に同じ画像（一覧で世界観が揃う）
+ * - `genre` 指定なし: seed ベースのランダム選択（個別性が出る）
+ *
+ * 同じ入力なら常に同じ画像が返るので SSR と Client で一貫する。
  */
-export function ramenPlaceholder(seed: string): string {
-  return pickFromPool(seed, "/images/ramen/ramen", RAMEN_IMAGE_COUNT);
+export function ramenPlaceholder(seed: string, genre?: string): string {
+  const key = genre ?? seed;
+  return pickFromPool(key, "/images/ramen/ramen", RAMEN_IMAGE_COUNT);
 }
 
 /**
  * 店舗ヒーロー画像プレースホルダー。
- * apps/web/public/images/shops/shop-{1..5}.png から seed ベースで 1 枚を選ぶ。
+ * apps/web/public/images/shops/shop-{1..5}.webp から seed ベースで 1 枚を選ぶ。
  */
 export function shopPlaceholder(seed: string): string {
   return pickFromPool(seed, "/images/shops/shop", SHOP_IMAGE_COUNT);
