@@ -1,5 +1,3 @@
-export const runtime = "edge";
-
 import type { Metadata } from "next";
 import { Playfair_Display, Inter, Noto_Sans_JP } from "next/font/google";
 import "./globals.css";

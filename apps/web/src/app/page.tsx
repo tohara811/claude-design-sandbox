@@ -7,8 +7,6 @@ import { RecentPostsClient } from "@/components/post/RecentPostsClient";
 import { restaurants } from "@/data/restaurants";
 import { ramenPlaceholder } from "@/lib/placeholder";
 
-export const runtime = "edge";
-
 const heroImage = ramenPlaceholder("hero-ramen");
 
 export default function Home() {

@@ -2,8 +2,6 @@ import Image from "next/image";
 import { ProfileActivityClient } from "@/components/profile/ProfileActivityClient";
 import { currentUser } from "@/data/current-user";
 
-export const runtime = "edge";
-
 export default function ProfilePage() {
   return (
     <main className="mx-auto max-w-7xl space-y-12 px-4 py-10 lg:px-8 lg:py-14">

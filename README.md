@@ -1,18 +1,18 @@
 # Claude Design Sandbox
 
 Claude Code 勉強会用の、シンプルなフロントエンド・テンプレートです。
-Next.js (App Router) + Tailwind CSS v4 + shadcn/ui を Cloudflare Pages 上で動かす最小構成。
+Next.js (App Router) + Tailwind CSS v4 + shadcn/ui を **Cloudflare Workers + OpenNext** で動かす構成。
 Header / Footer / 空の `main` プレースホルダーだけが用意された「白紙のキャンバス」として、Claude にデザイン・コンテンツを差し込んでもらう演習に使います。
 
 ## 技術スタック
 
 | カテゴリ | 技術 |
 | :--- | :--- |
-| Framework | Next.js 16 (App Router, Edge Runtime) |
+| Framework | Next.js 16 (App Router) |
 | Styling | Tailwind CSS v4 |
-| UI | shadcn/ui (Radix Slot + class-variance-authority) |
+| UI | shadcn/ui (base-ui + class-variance-authority) |
 | Icons | lucide-react + 必要に応じて inline SVG |
-| Deploy | Cloudflare Pages |
+| Deploy | Cloudflare Workers (`@opennextjs/cloudflare`) |
 | Package Manager | pnpm (Workspaces) + Turborepo |
 
 ## プロジェクト構成
@@ -20,7 +20,9 @@ Header / Footer / 空の `main` プレースホルダーだけが用意された
 ```text
 claude-design-sandbox/
 ├── apps/
-│   └── web/                 # Next.js (Cloudflare Pages)
+│   └── web/                 # Next.js (Workers + OpenNext)
+│       ├── wrangler.jsonc       # Workers 設定
+│       ├── open-next.config.ts  # OpenNext 設定
 │       └── src/
 │           ├── app/
 │           │   ├── layout.tsx   # Header / Footer を全ページに適用
@@ -54,17 +56,20 @@ pnpm dev
 ブラウザで http://localhost:3000 を開くと、Header / Footer に挟まれた白紙のページが表示されます。
 `apps/web/src/app/page.tsx` の `{/* MAIN_CONTENT_PLACEHOLDER */}` を、勉強会で実装するコンテンツに置き換えていきます。
 
-## ビルド
+## ビルド・プレビュー
 
 ```bash
 # Next.js 単体のビルド
 pnpm build
 
-# Cloudflare Pages 用ビルド（@cloudflare/next-on-pages）
-pnpm pages:build
+# OpenNext で Workers 用にビルド + ローカルプレビュー
+pnpm preview:cf
+
+# Cloudflare Workers にデプロイ
+pnpm deploy:cf
 ```
 
-`pages:build` の出力は `apps/web/.vercel/output/static` に作られます。
+OpenNext のビルド出力は `apps/web/.open-next/` に作られます。`preview:cf` は内部で `wrangler dev` を起動するので、本番に近いランタイムでローカル確認できます。
 
 ## shadcn/ui コンポーネントの追加
 

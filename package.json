@@ -6,11 +6,12 @@
     "dev": "turbo dev",
     "build": "turbo build",
     "lint": "turbo lint",
-    "pages:build": "pnpm -F @next-hono-d1-template/web run pages:build"
+    "preview:cf": "pnpm -F @next-hono-d1-template/web run preview:cf",
+    "deploy:cf": "pnpm -F @next-hono-d1-template/web run deploy:cf",
+    "build:cf": "pnpm install && pnpm -F @next-hono-d1-template/web exec opennextjs-cloudflare build"
   },
   "devDependencies": {
-    "turbo": "^2.1.0",
-    "wrangler": "^3.114.17"
+    "turbo": "^2.1.0"
   },
   "dependencies": {
     "tailwindcss-animate": "^1.0.7"

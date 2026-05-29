@@ -1,6 +1,6 @@
 # ロール: AI開発者
 
-このプロジェクトは、Claude Code 勉強会用の **Next.js (App Router) + Tailwind CSS v4 + shadcn/ui** フロントエンド・テンプレートです。
+このプロジェクトは、Claude Code 勉強会用の **Next.js (App Router) + Tailwind CSS v4 + shadcn/ui** フロントエンド・テンプレートです。**Cloudflare Workers + OpenNext** にデプロイされます。
 Header / Footer と空の `main` プレースホルダーが用意されているだけの「白紙のキャンバス」を、デザイン演習で肉付けしていく前提で組まれています。
 以下のコーディング規約と実装方針を遵守してください。
 
@@ -9,7 +9,9 @@ Header / Footer と空の `main` プレースホルダーが用意されてい�
 ```text
 claude-design-sandbox/
 ├── apps/
-│   └── web/                 # Next.js (Cloudflare Pages)
+│   └── web/                 # Next.js (Workers + OpenNext)
+│       ├── wrangler.jsonc       # Workers 設定
+│       ├── open-next.config.ts  # OpenNext 設定
 │       └── src/
 │           ├── app/
 │           │   ├── layout.tsx   # Header / Footer を全ページに適用
@@ -37,11 +39,10 @@ claude-design-sandbox/
 
 ## Next.js (App Router) 実装ガイドライン
 
-### 1. Edge Runtime の強制適用
-Cloudflare Pages 上で動作するため、**すべてのページ・レイアウト**は Edge Runtime で動作する必要があります。
-`export const runtime = "edge";` を明示的に宣言してください。
+### 1. ランタイムの方針
+Cloudflare Workers の Node 互換ランタイム上で動作します。**`export const runtime = "edge";` の宣言は不要**です（むしろ Edge 限定 API への依存を増やすので非推奨）。
 
-**注意**: Next.js 16 では Edge Runtime と `generateStaticParams` は併用できません。動的ルート（`[id]`）は Edge Function として on-demand に配信されるため、`generateStaticParams` は書かないでください。
+動的ルートの `generateStaticParams` も併用できます。ビルド時に prerender できるパスはなるべく prerender して、配信を高速化してください。
 
 ### 2. Server Component を基本とする
 ページコンポーネント（`app/**/page.tsx`）は、原則として **Server Component** として実装してください。
@@ -49,7 +50,6 @@ Cloudflare Pages 上で動作するため、**すべてのページ・レイア�
 
 #### 実装パターン
 1. **Server Component (`app/**/page.tsx`)**
-   - ファイル先頭で `export const runtime = "edge";` を宣言する
    - レイアウト・テキスト・Client Component の組み立てだけを行う
 
 2. **Client Component (`components/**/*Client.tsx` など)**
@@ -87,5 +87,6 @@ Cloudflare Pages 上で動作するため、**すべてのページ・レイア�
 | `pnpm install` | 依存関係のインストール |
 | `pnpm dev` | Next.js 開発サーバーを 3000 番で起動 |
 | `pnpm build` | Next.js のビルド |
-| `pnpm pages:build` | Cloudflare Pages 用ビルド（`@cloudflare/next-on-pages`） |
+| `pnpm preview:cf` | OpenNext でビルドし `wrangler dev` 相当でローカル起動 |
+| `pnpm deploy:cf` | OpenNext でビルドして Cloudflare Workers にデプロイ |
 | `pnpm lint` | ESLint の実行 |
