@@ -4,6 +4,8 @@
 Header / Footer と空の `main` プレースホルダーが用意されているだけの「白紙のキャンバス」を、デザイン演習で肉付けしていく前提で組まれています。
 以下のコーディング規約と実装方針を遵守してください。
 
+> ブランド・ルック&フィールの規約は `DESIGN.md` を参照してください。配色・タイポ・「やらない」リストは本ドキュメントではなく `DESIGN.md` 側で管理しています。
+
 ## プロジェクト構成
 
 ```text
@@ -90,3 +92,19 @@ Cloudflare Workers の Node 互換ランタイム上で動作します。**`expo
 | `pnpm preview:cf` | OpenNext でビルドし `wrangler dev` 相当でローカル起動 |
 | `pnpm deploy:cf` | OpenNext でビルドして Cloudflare Workers にデプロイ |
 | `pnpm lint` | ESLint の実行 |
+
+## Claude Design 出力の受け入れ作法
+
+Claude Design からの出力（スクリーンショット・JSX/HTML 原稿・テキスト仕様）をリポジトリに取り込むときは、`design/<画面スラッグ>/` に保存し、`v<N>-spec.md` を `design/_template.spec.md` から起こします（詳細は `design/README.md`）。
+
+その上で実装時は以下を遵守してください:
+
+1. **inline style は禁止**: Claude Design が出した `style={{ ... }}` はすべて Tailwind class に置換する。色は `bg-primary` 等の semantic、サイズは `text-lg` `p-4` 等のユーティリティ
+2. **生の HTML タグの直書きを避ける**: `<button>`, `<input>` 等は shadcn の `<Button>` / `<Input>` に置換する。該当 shadcn コンポーネントが未追加なら `npx shadcn@latest add <component>` で追加
+3. **同じ意味の色は semantic token に揃える**: Claude Design が `text-amber-700` などを使っていたら、`text-primary` / `text-secondary` 等の意味的に正しいトークンへ
+4. **Tailwind 直接パレット禁止**: `bg-gray-*` / `bg-slate-*` / `bg-zinc-*` / `bg-indigo-*` を直接使わない（`bg-muted` / `bg-card` / `bg-primary` 等）
+5. **shared コンポーネントを優先**: `RatingBadge` / `GenreTag` / `StatBlock` / `SectionHeader` / `PostCard` / `RestaurantCard` / `MenuCard` / `ReviewItem` のいずれかで賄える表現は、必ずそちらを使う
+6. **`DESIGN.md` の「やらない」リストとの照合**: 実装前後で `DESIGN.md` §9 と照らし合わせ、該当する要素が無いか確認
+7. **Server/Client 分離は維持**: Claude Design が `"use client"` を含んだ大きな JSX を吐いても、`page.tsx` は Server に保ち、インタラクション部分だけ `*Client.tsx` に分離する
+
+これらに違反する初期出力はリファクタしてからコミットしてください。
