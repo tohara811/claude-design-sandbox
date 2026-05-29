@@ -47,19 +47,20 @@ jobs:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
         run: |
-          set -o pipefail
+          set -eo pipefail
           OUTPUT=$(pnpm exec wrangler versions upload \
             --message "PR #${{ github.event.pull_request.number }} @ ${{ github.event.pull_request.head.sha }}" \
             --tag "pr-${{ github.event.pull_request.number }}" \
             2>&1 | tee /tmp/wrangler-output.log)
-          # wrangler の出力から preview URL (https://<id>-<worker>.<subdomain>.workers.dev) を抽出
-          PREVIEW_URL=$(echo "$OUTPUT" | grep -oE 'https://[a-z0-9-]+\.workers\.dev' | head -1)
-          if [ -z "$PREVIEW_URL" ]; then
-            echo "::error::Failed to extract preview URL from wrangler output"
-            exit 1
+          # wrangler の出力から preview URL を寛容に抽出（フォーマット変動に耐える）
+          PREVIEW_URL=$(printf '%s\n' "$OUTPUT" | grep -oE 'https://[^[:space:]]+\.workers\.dev[^[:space:]]*' | head -1 || true)
+          if [ -n "$PREVIEW_URL" ]; then
+            echo "preview_url=$PREVIEW_URL" >> "$GITHUB_OUTPUT"
+            echo "Preview URL: $PREVIEW_URL"
+          else
+            echo "preview_url=" >> "$GITHUB_OUTPUT"
+            echo "::warning::No preview URL found in Wrangler output. アップロード自体は成功している可能性があるので、Cloudflare ダッシュボードを確認してください。"
           fi
-          echo "preview_url=$PREVIEW_URL" >> "$GITHUB_OUTPUT"
-          echo "Preview URL: $PREVIEW_URL"
 
       - name: Comment preview URL on PR
         uses: marocchino/sticky-pull-request-comment@v2
@@ -70,7 +71,7 @@ jobs:
 
             | | |
             |---|---|
-            | **Preview URL** | ${{ steps.deploy.outputs.preview_url }} |
+            | **Preview URL** | ${{ steps.deploy.outputs.preview_url || '⚠️ Wrangler の出力から抽出できませんでした。Cloudflare ダッシュボードの Workers & Pages → claude-design-sandbox → Deployments タブで確認してください' }} |
             | **Commit** | `${{ github.event.pull_request.head.sha }}` |
             | **Built at** | ${{ github.event.pull_request.updated_at }} |
 
