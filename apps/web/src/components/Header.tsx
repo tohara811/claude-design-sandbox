@@ -16,6 +16,7 @@ import { currentUser } from "@/data/current-user";
 const navItems = [
   { label: "ホーム", href: "/" },
   { label: "店舗を探す", href: "/restaurants" },
+  { label: "行きたい", href: "/wishlist" },
   { label: "プロフィール", href: "/profile" },
 ];
 
