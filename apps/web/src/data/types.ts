@@ -68,4 +68,6 @@ export type Post = {
   visitedAt: string;
   createdAt: string;
   likeCount: number;
+  /** 麺の太さ 1〜5（極細〜極太）。任意項目のため未指定の投稿もある。 */
+  noodleThickness?: number;
 };

@@ -2,6 +2,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { Heart } from "lucide-react";
 import { RatingBadge } from "@/components/shared/RatingBadge";
+import { NoodleIcon, thicknessByLevel } from "@/components/shared/NoodleIcon";
 import { restaurantsById } from "@/data/restaurants";
 import { usersById } from "@/data/users";
 import type { Post } from "@/data/types";
@@ -9,6 +10,8 @@ import type { Post } from "@/data/types";
 export function PostCard({ post }: { post: Post }) {
   const restaurant = restaurantsById[post.restaurantId];
   const user = usersById[post.userId];
+  const thickness =
+    post.noodleThickness != null ? thicknessByLevel(post.noodleThickness) : undefined;
 
   return (
     <article className="group overflow-hidden rounded-lg border border-border bg-card/40 transition-colors hover:bg-card">
@@ -37,8 +40,16 @@ export function PostCard({ post }: { post: Post }) {
             >
               {restaurant.name}
             </Link>
-            <p className="truncate text-xs text-muted-foreground">
-              {post.menuName} · {restaurant.area}
+            <p className="flex items-center gap-1.5 truncate text-xs text-muted-foreground">
+              <span className="truncate">
+                {post.menuName} · {restaurant.area}
+              </span>
+              {thickness && (
+                <span className="inline-flex shrink-0 items-center gap-1 rounded-full border border-border px-2 py-0.5 text-[10px] font-semibold text-foreground/75">
+                  <NoodleIcon weight={thickness.weight} size={13} />
+                  {thickness.label}
+                </span>
+              )}
             </p>
           </div>
         </div>
